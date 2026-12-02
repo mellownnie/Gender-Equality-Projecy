@@ -1,0 +1,6 @@
+{
+  "name": "EQUALIZE — SDG 5 Interactive Platform",
+  "description": "Challenge the Bias. Change the Future. An interactive educational platform for students exploring UN Sustainable Development Goal 5: Gender Equality.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

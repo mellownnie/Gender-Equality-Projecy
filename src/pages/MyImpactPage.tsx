@@ -1,286 +1,416 @@
 import {
   ArrowRight,
   Award,
+  Bookmark,
   Brain,
   Compass,
+  Flame,
   Megaphone,
   RotateCcw,
   Scale,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import { useState } from 'react';
-import { ACHIEVEMENT_BADGES, QUIZ_QUESTIONS } from '../data/sdg5Data';
-import { PageId, UserProgressState } from '../types';
+import { AvatarBadge } from '../components/AvatarBadge';
+import {
+  AVATAR_OPTIONS,
+  BIAS_LAB_QUESTIONS,
+  EQUALIZE_QUESTS,
+  FLIP_SCRIPT_PROMPTS,
+  HERSTORY_FIGURES,
+  SIMULATOR_DECISIONS,
+  UPGRADED_BADGES,
+  VISUAL_NOVEL_SCENARIOS,
+} from '../data/genZFeaturesData';
+import { NonGenderedAvatarId, PageId, UserProgressState } from '../types';
 
 interface MyImpactPageProps {
-  progress: UserProgressState;
-  metrics: {
-    readCount: number;
-    totalTopics: number;
-    completedScenarioCount: number;
-    totalScenarios: number;
-    completedChallengeCount: number;
-    totalChallenges: number;
-    userSubmittedIdeasCount: number;
-    quizPercentage: number;
-    earnedBadges: string[];
-    overallProgressPercent: number;
+  state: UserProgressState;
+  levelInfo: {
+    level: number;
+    title: string;
+    nextTitle: string;
+    progressToNext: number;
   };
+  unlockedBadges: string[];
+  totalVnEndings: number;
+  onUpdateProfile: (name: string, avatarId: NonGenderedAvatarId) => void;
   onResetAll: () => void;
   onNavigate: (page: PageId) => void;
 }
 
-function BadgeIcon({ name, unlocked }: { name: string; unlocked: boolean }) {
-  const cls = `w-5 h-5 ${unlocked ? 'text-white' : 'text-[#575266]'}`;
+function BadgeGlyph({ name, unlocked }: { name: string; unlocked: boolean }) {
+  const cls = `w-5 h-5 ${unlocked ? 'text-white' : 'text-[#575266] dark:text-[#CBB8F5]/60'}`;
   switch (name) {
-    case 'compass':
-      return <Compass className={cls} />;
     case 'brain':
       return <Brain className={cls} />;
+    case 'flame':
+      return <Flame className={cls} />;
     case 'scale':
       return <Scale className={cls} />;
     case 'sparkles':
       return <Sparkles className={cls} />;
+    case 'compass':
+      return <Compass className={cls} />;
     case 'megaphone':
       return <Megaphone className={cls} />;
+    case 'star':
+      return <Star className={cls} />;
     default:
       return <Award className={cls} />;
   }
 }
 
 export function MyImpactPage({
-  progress,
-  metrics,
+  state,
+  levelInfo,
+  unlockedBadges,
+  totalVnEndings,
+  onUpdateProfile,
   onResetAll,
   onNavigate,
 }: MyImpactPageProps) {
-  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [nameInput, setNameInput] = useState(state.displayName);
 
-  const modules = [
-    {
-      title: 'Knowledge Corner',
-      detail: `${metrics.readCount} of ${metrics.totalTopics} topics explored`,
-      percent: Math.round((metrics.readCount / metrics.totalTopics) * 100),
-      page: 'knowledge' as PageId,
-      cta: 'Explore Topics',
-      color: '#6650A4',
-    },
-    {
-      title: 'Bias Buster Quiz',
-      detail:
-        progress.quizBestScore !== null
-          ? `Best score: ${progress.quizBestScore}/${QUIZ_QUESTIONS.length} (${metrics.quizPercentage}%)`
-          : 'Not attempted yet',
-      percent: metrics.quizPercentage,
-      page: 'quiz' as PageId,
-      cta: progress.quizAttempts > 0 ? 'Retake Quiz' : 'Start Quiz',
-      color: '#E98B78',
-    },
-    {
-      title: 'Reality Check Simulation',
-      detail: `${metrics.completedScenarioCount} of ${metrics.totalScenarios} scenarios completed`,
-      percent: Math.round(
-        (metrics.completedScenarioCount / metrics.totalScenarios) * 100
-      ),
-      page: 'simulation' as PageId,
-      cta: 'Open Simulator',
-      color: '#F2B85B',
-    },
-    {
-      title: 'Take Action Challenges',
-      detail: `${metrics.completedChallengeCount} of ${metrics.totalChallenges} actions completed`,
-      percent: Math.round(
-        (metrics.completedChallengeCount / metrics.totalChallenges) * 100
-      ),
-      page: 'action' as PageId,
-      cta: 'Track Actions',
-      color: '#6650A4',
-    },
-  ];
+  const savedFigures = HERSTORY_FIGURES.filter((f) =>
+    state.savedHerstoryIds.includes(f.id)
+  );
+  const flippedCount = Object.keys(state.flippedScripts).length;
+  const simCount = Object.keys(state.simulatorChoices).length;
+  const quizPct =
+    state.quizBestScore !== null
+      ? Math.round((state.quizBestScore / BIAS_LAB_QUESTIONS.length) * 100)
+      : 0;
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10">
       {/* Header + Inline Reset */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-3 max-w-2xl">
-          <p className="text-sm font-semibold text-[#6650A4]">
-            My Impact · Personal Learning Dashboard
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1C1926] tracking-tight">
-            Your SDG 5 Learning Journey
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-2">
+          <div className="text-xs font-mono font-bold text-[#6C4AB6] dark:text-[#CBB8F5]">
+            MY IMPACT DASHBOARD
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#25212E] dark:text-white tracking-tight">
+            Hey {state.displayName}, Here Is Your Progress
           </h1>
-          <p className="text-sm sm:text-base text-[#575266] leading-relaxed">
-            Track your quiz accuracy, simulation decisions, completed action challenges, and unlocked badges—stored locally in your browser without needing an account.
+          <p className="text-sm text-[#575266] dark:text-[#CBB8F5]/85">
+            Track your XP, user level, quiz results, quests, unlocked badges, and saved Herstory cards.
           </p>
         </div>
 
         <div className="shrink-0">
-          {!confirmingReset ? (
+          {!confirmReset ? (
             <button
               type="button"
-              onClick={() => setConfirmingReset(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#6650A4]/20 text-xs font-semibold text-[#1C1926] hover:bg-[#F5EEDC] transition-colors cursor-pointer"
+              onClick={() => setConfirmReset(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#211D2D] border border-[#25212E]/20 dark:border-white/20 text-xs font-bold text-[#25212E] dark:text-white cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Progress</span>
             </button>
           ) : (
-            <div className="flex items-center gap-2 bg-white border border-rose-300 rounded-xl p-2">
-              <span className="text-xs font-medium text-[#1C1926] px-2">
-                Clear all saved progress?
+            <div className="flex items-center gap-2 bg-white dark:bg-[#211D2D] border-2 border-rose-500 rounded-xl p-2">
+              <span className="text-xs font-bold px-2 text-[#25212E] dark:text-white">
+                Reset all XP &amp; data?
               </span>
               <button
                 type="button"
                 onClick={() => {
                   onResetAll();
-                  setConfirmingReset(false);
+                  setConfirmReset(false);
                 }}
-                className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer"
               >
-                Confirm Reset
+                Confirm
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmingReset(false)}
-                className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] text-xs font-semibold text-[#575266] hover:text-[#1C1926] cursor-pointer"
+                onClick={() => setConfirmReset(false)}
+                className="px-3 py-1.5 rounded-lg bg-[#FFF4D6] dark:bg-[#2A243B] text-xs font-bold text-[#25212E] dark:text-white cursor-pointer"
               >
                 Cancel
               </button>
             </div>
           )}
         </div>
-      </section>
+      </div>
 
-      {/* Overall Progress & 4 Summary KPI Cards */}
+      {/* Level Card + Avatar Customizer */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 bg-[#1C1926] text-white rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#F2B85B]">Overall Progress</p>
-            <div className="font-display text-5xl font-bold tabular-nums">
-              {metrics.overallProgressPercent}%
+        <div className="lg:col-span-6 bg-[#25212E] dark:bg-[#231E33] text-white rounded-3xl border-2 border-[#25212E] dark:border-[#CBB8F5]/30 scrapbook-card p-6 sm:p-8 flex flex-col justify-between space-y-6">
+          <div className="flex items-center gap-4">
+            <AvatarBadge avatarId={state.avatarId} size="lg" />
+            <div>
+              <div className="text-xs font-mono text-[#FFF4D6]">
+                LEVEL {levelInfo.level} · {levelInfo.title.toUpperCase()}
+              </div>
+              <div className="font-display text-4xl font-extrabold tabular-nums">
+                {state.xp} XP
+              </div>
             </div>
-            <p className="text-sm text-white/75 leading-relaxed">
-              Combines reading Knowledge Corner topics, completing Bias Buster, finishing Reality Check scenarios, and taking real-world actions.
-            </p>
           </div>
+
           <div className="space-y-2">
-            <div className="h-3 w-full rounded-full bg-white/15 overflow-hidden">
+            <div className="h-3 rounded-full bg-white/15 overflow-hidden">
               <div
-                className="h-full bg-[#F2B85B] rounded-full transition-all duration-300"
-                style={{ width: `${metrics.overallProgressPercent}%` }}
+                className="h-full bg-[#FF9F91] rounded-full transition-all duration-300"
+                style={{ width: `${levelInfo.progressToNext}%` }}
               />
             </div>
-            <div className="flex justify-between text-xs text-white/70 tabular-nums">
-              <span>{metrics.earnedBadges.length} badges earned</span>
-              <span>{metrics.userSubmittedIdeasCount} ideas shared</span>
+            <div className="flex justify-between text-xs font-mono text-white/75 tabular-nums">
+              <span>Next level: {levelInfo.nextTitle}</span>
+              <span>{levelInfo.progressToNext}%</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/15 text-xs tabular-nums">
+            <div>
+              <div className="text-white/65">Streak</div>
+              <div className="font-mono font-bold text-base">{state.streakDays} days</div>
+            </div>
+            <div>
+              <div className="text-white/65">Best Combo</div>
+              <div className="font-mono font-bold text-base">{state.bestComboStreak}×</div>
+            </div>
+            <div>
+              <div className="text-white/65">Badges</div>
+              <div className="font-mono font-bold text-base">
+                {unlockedBadges.length}/{UPGRADED_BADGES.length}
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {modules.map((mod) => (
-            <div
-              key={mod.title}
-              className="bg-white rounded-2xl border border-[#6650A4]/12 p-5 flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-base font-bold text-[#1C1926]">
-                    {mod.title}
-                  </h2>
-                  <span className="font-mono text-sm font-semibold text-[#6650A4] tabular-nums">
-                    {mod.percent}%
-                  </span>
-                </div>
-                <p className="text-xs text-[#575266] tabular-nums">{mod.detail}</p>
-                <div className="h-2 w-full rounded-full bg-[#B9A5E8]/25 overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{ width: `${mod.percent}%`, backgroundColor: mod.color }}
-                  />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onNavigate(mod.page)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6650A4] hover:text-[#54408D] cursor-pointer w-fit"
-              >
-                <span>{mod.cta}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Achievement Badges Grid */}
-      <section className="space-y-5">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-2xl font-bold text-[#1C1926]">
-            Your Achievement Badges
+        {/* Non-Gendered Avatar & Nickname Customizer */}
+        <div className="lg:col-span-6 bg-white dark:bg-[#211D2D] rounded-3xl border-2 border-[#25212E]/15 dark:border-[#CBB8F5]/25 p-6 sm:p-7 space-y-4">
+          <h2 className="font-display text-lg font-extrabold text-[#25212E] dark:text-white">
+            Customize Profile (Non-Gendered Avatars)
           </h2>
-          <span className="text-xs font-medium text-[#575266] tabular-nums">
-            {metrics.earnedBadges.length} / {ACHIEVEMENT_BADGES.length} unlocked
-          </span>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {ACHIEVEMENT_BADGES.map((badge) => {
-            const unlocked = metrics.earnedBadges.includes(badge.id);
-            return (
-              <div
-                key={badge.id}
-                className={`rounded-2xl border p-5 flex items-start gap-4 ${
-                  unlocked
-                    ? 'bg-white border-[#6650A4]/30'
-                    : 'bg-[#FAF7F2] border-[#6650A4]/10 opacity-75'
-                }`}
-              >
-                <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                    unlocked ? 'bg-[#6650A4]' : 'bg-[#E6E0F2]'
+          <div className="flex flex-wrap gap-2 items-end">
+            <div className="flex-1 min-w-[180px] space-y-1">
+              <label htmlFor="dash-name" className="text-xs font-bold text-[#575266] dark:text-[#CBB8F5]/80">
+                Display Nickname
+              </label>
+              <input
+                id="dash-name"
+                type="text"
+                maxLength={24}
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                onBlur={() => onUpdateProfile(nameInput, state.avatarId)}
+                className="w-full px-3.5 py-2 rounded-xl bg-[#FFF4D6]/55 dark:bg-[#171421] border border-[#25212E]/15 dark:border-white/15 text-sm text-[#25212E] dark:text-white outline-none focus:border-[#6C4AB6]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => onUpdateProfile(nameInput, state.avatarId)}
+              className="px-4 py-2 rounded-xl bg-[#6C4AB6] text-white text-xs font-bold cursor-pointer"
+            >
+              Save Name
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {AVATAR_OPTIONS.map((av) => {
+              const selected = state.avatarId === av.id;
+              return (
+                <button
+                  key={av.id}
+                  type="button"
+                  onClick={() => onUpdateProfile(nameInput, av.id)}
+                  className={`p-2.5 rounded-2xl border flex flex-col items-center gap-1 cursor-pointer ${
+                    selected
+                      ? 'border-[#6C4AB6] bg-[#CBB8F5]/30 dark:bg-[#6C4AB6]/30'
+                      : 'border-[#25212E]/12 dark:border-white/10'
                   }`}
                 >
-                  <BadgeIcon name={badge.iconName} unlocked={unlocked} />
-                </div>
-                <div className="space-y-1">
-                  <div className="text-xs font-semibold text-[#6650A4]">
-                    {unlocked ? 'Earned' : 'Locked'} · {badge.criteriaText}
-                  </div>
-                  <h3 className="font-display text-base font-bold text-[#1C1926]">
-                    {badge.title}
-                  </h3>
-                  <p className="text-xs text-[#575266] leading-relaxed">
-                    {badge.description}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+                  <AvatarBadge avatarId={av.id} size="sm" />
+                  <span className="text-[11px] font-bold text-[#25212E] dark:text-white">
+                    {av.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Student Voices Shortcut */}
-      <section className="bg-white rounded-3xl border border-[#6650A4]/12 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="font-display text-lg font-bold text-[#1C1926]">
-            Student Voices Contributions
-          </h2>
-          <p className="text-sm text-[#575266] tabular-nums">
-            You have submitted {metrics.userSubmittedIdeasCount} community idea
-            {metrics.userSubmittedIdeasCount === 1 ? '' : 's'} so far.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('voices')}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6650A4] text-white text-sm font-semibold hover:bg-[#54408D] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <span>Visit Student Voices</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
+      {/* Learning Progress Breakdown */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {[
+          {
+            title: 'The Bias Lab',
+            stat:
+              state.quizBestScore !== null
+                ? `${state.quizBestScore}/${BIAS_LAB_QUESTIONS.length} (${quizPct}%)`
+                : 'Not started',
+            pct: quizPct,
+            page: 'bias-lab' as PageId,
+          },
+          {
+            title: 'Reality.exe Endings',
+            stat: `${totalVnEndings} endings across ${VISUAL_NOVEL_SCENARIOS.length} stories`,
+            pct: Math.min(100, Math.round((totalVnEndings / VISUAL_NOVEL_SCENARIOS.length) * 100)),
+            page: 'reality-exe' as PageId,
+          },
+          {
+            title: 'Equalize Quests',
+            stat: `${state.completedQuests.length}/${EQUALIZE_QUESTS.length} completed`,
+            pct: Math.round((state.completedQuests.length / EQUALIZE_QUESTS.length) * 100),
+            page: 'quests' as PageId,
+          },
+          {
+            title: 'Flip the Script',
+            stat: `${flippedCount}/${FLIP_SCRIPT_PROMPTS.length} statements flipped`,
+            pct: Math.round((flippedCount / FLIP_SCRIPT_PROMPTS.length) * 100),
+            page: 'flip-script' as PageId,
+          },
+          {
+            title: 'Equality Simulator',
+            stat: `${simCount}/${SIMULATOR_DECISIONS.length} policies selected`,
+            pct: Math.round((simCount / SIMULATOR_DECISIONS.length) * 100),
+            page: 'simulator' as PageId,
+          },
+          {
+            title: 'Herstory Archive',
+            stat: `${savedFigures.length} trailblazers bookmarked`,
+            pct: Math.min(100, Math.round((savedFigures.length / 5) * 100)),
+            page: 'herstory' as PageId,
+          },
+        ].map((card) => (
+          <div
+            key={card.title}
+            className="bg-white dark:bg-[#211D2D] rounded-2xl border-2 border-[#25212E]/15 dark:border-[#CBB8F5]/20 p-5 space-y-3 flex flex-col justify-between"
+          >
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <h3 className="font-display font-bold text-base text-[#25212E] dark:text-white">
+                  {card.title}
+                </h3>
+                <span className="font-mono text-xs font-bold text-[#6C4AB6] dark:text-[#CBB8F5] tabular-nums">
+                  {card.pct}%
+                </span>
+              </div>
+              <p className="text-xs text-[#575266] dark:text-[#CBB8F5]/80 tabular-nums">
+                {card.stat}
+              </p>
+              <div className="h-2 rounded-full bg-[#FFF4D6] dark:bg-[#171421] overflow-hidden">
+                <div
+                  className="h-full bg-[#6C4AB6] dark:bg-[#CBB8F5] rounded-full"
+                  style={{ width: `${card.pct}%` }}
+                />
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate(card.page)}
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#6C4AB6] dark:text-[#CBB8F5] hover:underline w-fit cursor-pointer"
+            >
+              <span>Open</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ))}
       </section>
+
+      {/* Unlocked Badges + Saved Herstory Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section className="lg:col-span-7 space-y-4">
+          <h2 className="font-display text-2xl font-extrabold text-[#25212E] dark:text-white">
+            Badges ({unlockedBadges.length}/{UPGRADED_BADGES.length})
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {UPGRADED_BADGES.map((badge) => {
+              const unlocked = unlockedBadges.includes(badge.id);
+              return (
+                <div
+                  key={badge.id}
+                  className={`rounded-2xl border-2 p-4 flex items-start gap-3 ${
+                    unlocked
+                      ? 'bg-white dark:bg-[#211D2D] border-[#6C4AB6]'
+                      : 'bg-white/60 dark:bg-[#191525] border-[#25212E]/10 dark:border-white/10 opacity-65'
+                  }`}
+                >
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                      unlocked ? 'bg-[#6C4AB6]' : 'bg-[#CBB8F5]/40 dark:bg-[#2A243B]'
+                    }`}
+                  >
+                    <BadgeGlyph name={badge.iconName} unlocked={unlocked} />
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-mono font-bold text-[#6C4AB6] dark:text-[#CBB8F5]">
+                      {unlocked ? 'EARNED' : badge.criteriaText}
+                    </div>
+                    <div className="font-display text-sm font-bold text-[#25212E] dark:text-white">
+                      {badge.title}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="lg:col-span-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-2xl font-extrabold text-[#25212E] dark:text-white">
+              Saved Herstory Cards
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('herstory')}
+              className="text-xs font-bold text-[#6C4AB6] dark:text-[#CBB8F5] hover:underline cursor-pointer"
+            >
+              Browse Archive →
+            </button>
+          </div>
+
+          {savedFigures.length === 0 ? (
+            <div className="bg-white dark:bg-[#211D2D] rounded-2xl border-2 border-[#25212E]/12 dark:border-white/15 p-6 text-center space-y-3">
+              <Bookmark className="w-6 h-6 text-[#6C4AB6] dark:text-[#CBB8F5] mx-auto" />
+              <p className="text-sm text-[#575266] dark:text-[#CBB8F5]/80">
+                No saved biographies yet. Bookmark inspiring figures in the Herstory Archive!
+              </p>
+              <button
+                type="button"
+                onClick={() => onNavigate('herstory')}
+                className="px-4 py-2 rounded-xl bg-[#6C4AB6] text-white text-xs font-bold cursor-pointer"
+              >
+                Explore Herstory
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {savedFigures.map((fig) => (
+                <div
+                  key={fig.id}
+                  className="bg-white dark:bg-[#211D2D] rounded-2xl border border-[#25212E]/15 dark:border-white/15 p-4 flex items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="text-xs font-mono text-[#6C4AB6] dark:text-[#CBB8F5]">
+                      {fig.category} · {fig.country}
+                    </div>
+                    <div className="font-display font-bold text-sm text-[#25212E] dark:text-white">
+                      {fig.name}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('herstory')}
+                    className="text-xs font-bold text-[#6C4AB6] dark:text-[#CBB8F5] cursor-pointer"
+                  >
+                    View
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
